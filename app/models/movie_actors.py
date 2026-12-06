@@ -4,12 +4,12 @@ class MovieActors(db.Model):
 
     __tablename__ = "movie_actors"
 
-    movie_id = db.Column(db.Integer, db.ForeignKey("movies.id"), ondelete="CASCADE", primary_key=True)
-    actor_id = db.Column(db.Integer, db.ForeignKey("actors.id"), ondelete="CASCADE", primary_key=True)
+    movie_id = db.Column(db.Integer, db.ForeignKey("movies.id", ondelete="CASCADE"), primary_key=True)
+    actor_id = db.Column(db.Integer, db.ForeignKey("actors.id", ondelete="CASCADE"), primary_key=True)
 
-    movie = db.relationship(
+    movies = db.relationship(
         "Movies",
-        back_populate = "movie_actors"
+        back_populates = "movie_actors"
     )
 
     actors = db.relationship(
