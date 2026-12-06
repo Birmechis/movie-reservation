@@ -6,6 +6,7 @@ class Actors(db.Model):
     __tablename__ = "actors"
 
     id = db.Column(db.Integer, primary_key=True)
+    tmdb_id = db.Column(db.Integer, unique=True, nullable=False)
     full_name = db.Column(db.String(120), nullable=False)
     biography = db.Column(db.Text)
     photo_url = db.Column(db.String(255))
@@ -18,6 +19,7 @@ class Actors(db.Model):
     def to_dict(self):
         return {
             "id": self.id,
+            "tmdb_id": self.tmdb_id,
             "full_name": self.full_name,
             "biography": self.biography,
             "photo_url": self.photo_url
