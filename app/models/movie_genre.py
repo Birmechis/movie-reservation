@@ -5,12 +5,12 @@ class MovieGenres(db.Model):
 
     __tablename__ = "movie_genre"
 
-    movie_id = db.Column(db.Integer, db.ForeignKey('movies.id'), ondelete="CASCADE", primary_key=True)
-    genre_id = db.Column(db.Integer, db.ForeignKey('genres.id'), ondelete="CASCADE", primary_key=True)
+    movie_id = db.Column(db.Integer, db.ForeignKey('movies.id', ondelete="CASCADE"), primary_key=True)
+    genre_id = db.Column(db.Integer, db.ForeignKey('genres.id', ondelete="CASCADE"), primary_key=True)
 
-    movie = db.relationship(
+    movies = db.relationship(
         "Movies",
-        back_populates="movie_genre"
+        back_populates="movie_genres"
     )
 
     genre = db.relationship(
