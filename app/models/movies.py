@@ -8,6 +8,7 @@ class Movies(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    tmdb_id = db.Column(db.Integer, unique=True, nullable=True)
     title = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text, nullable=False)
     duration_minutes = db.Column(db.Integer, nullable=False)
@@ -16,11 +17,11 @@ class Movies(db.Model):
     poster_url = db.Column(db.String(255))
     trailer_url = db.Column(db.String(255))
     status = db.Column(db.String(80))
-    created_at = db.Column(db.DateTime, defualt=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     creator = db.relationship(
-        "User",
+        "Users",
         back_populates="movies"
     )
 
@@ -32,7 +33,7 @@ class Movies(db.Model):
 
     movie_actors = db.relationship(
         "MovieActors",
-        back_populates = "movie", 
+        back_populates = "movies", 
         cascade="all, delete-orphan"
     )
     
