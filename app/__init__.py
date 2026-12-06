@@ -1,6 +1,7 @@
 from flask import Flask
 from config import Config
 from app.extension import db, jwt
+from flask_migrate import Migrate
 
 
 def create_app():
@@ -10,6 +11,7 @@ def create_app():
 
     db.init_app(app)
     jwt.init_app(app)
+    migrate = Migrate(app, db)
 
     from app.routes.auth import auth_bp
     from app.routes.movies import movie_bp
