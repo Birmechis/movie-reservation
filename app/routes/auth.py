@@ -1,7 +1,7 @@
 import re
 from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_jwt_extended import create_access_token, get_jwt_identity
+from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 from app.models import Users
 from app.extension import db
 
@@ -111,9 +111,10 @@ def signup():
     hashed_password = generate_password_hash(cleaned['password'])
     
     new_user = Users(
+        full_name = cleaned['full_name'],
         username = cleaned['username'],
         email = cleaned['email'],
-        password = hashed_password
+        password_hash = hashed_password
     )
 
     db.session.add(new_user)
@@ -143,16 +144,18 @@ def login():
                "error": "Invalid email or password."
            }), 401
 
-       if not check_password_hash(user.password, cleaned['password']):
+       if not check_password_hash(user.password_hash, cleaned['password']):
           return jsonify({
               "error": "Invalid email or password."
           }), 401
 
        token = create_access_token(identity=str(user.id))
+       refresh_token = create_refresh_token(identity=str(user.id))
 
        return jsonify({
            "msg": "Login successfully.",
-           "token": token
+           "token": token,
+           "refresh_token": refresh_token
        }), 200
 
 @auth_bp.route('/logout', methods=['POST'])
@@ -163,9 +166,10 @@ def logout():
     }), 200
 
 @auth_bp.route('/refresh-token', methods=['POST'])
+@jwt_required(refresh=True)
 def refresh_token():
     current_user = get_jwt_identity()
-    new_token = create_access_token(identity=current_user)
+    new_token = create_access_token(identity=str(current_user))
 
     return jsonify({
         "new-token": new_token
