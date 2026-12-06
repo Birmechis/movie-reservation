@@ -1,10 +1,32 @@
+from functools import wraps
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import get_jwt_identity, jwt_required
-from app.extension import db
-from app.models import Movies, Genres, MovieGenres, Actors, MovieActors
-
+from flask_jwt_extended import get_jwt_identity, jwt_required, verify_jwt_in_request
+from app.models import Users
+from app.services.movie_service import (
+     get_all_movies,
+     get_movies_by_id,
+     search_movies,
+     get_movies_by_genre,
+     create_movie,
+     get_movies_by_actor,
+     search_external_movies
+)
 
 movie_bp = Blueprint('movie', __name__)
+
+def admin_required(fn):
+     @wraps(fn)
+     def wrapper(*args, **kwargs):
+          verify_jwt_in_request()
+          user_id = get_jwt_identity()
+          user = Users.query.get(user_id)
+
+          if not user or user.role != "ADMIN":
+               return jsonify({
+                    "msg":  "Admin access required"
+               }), 403
+          return fn(*args, **kwargs)
+     return wrapper
 
 @movie_bp.route('/movies', methods=['GET'])
 @jwt_required()
@@ -13,29 +35,17 @@ def get_movies():
     page = max(1, request.args.get('page', 1, type=int))
     limit = max(1, min(request.args.get('limit', 10, type=int), 50))
 
-    calculate_offest = (page-1)*limit
-    total = Movies.query.count()
-    records = Movies.query.offset(calculate_offest).limit(limit).all()
+    result = get_all_movies(page, limit)
 
-    return jsonify({
-          "moveis": [mv.to_dict() for mv in records],
-          "page": page,
-          "limit": limit,
-          "total": total
-    }), 200
+    return jsonify(result), 200
 
 @movie_bp.route('/movies/<int:movie_id>', methods=['GET'])
 @jwt_required()
 def get_movie_by_id(movie_id):
 
-     movie = Movies.query.filter_by(id=movie_id).first()
+     result = get_movies_by_id(movie_id)
 
-     if not movie:
-          return jsonify({
-               "error": "Movie not found"
-          }), 404
-
-     return jsonify([mv.to_dict() for mv in movie]), 200
+     return jsonify(result), 200
 
 @movie_bp.route('/movies',methods=['GET'])
 @jwt_required()
@@ -43,15 +53,14 @@ def search_movies():
 
      search = request.args.get("title", "").strip()
 
-     query = Movies.query
+     page = max(1, request.args.get('page', 1, type=int))
+     limit = max(1, min(request.args.get('limit', 10, type=int), 50))
 
-     if search:
-          query = query.filter(Movies.title.ilike(f"%{search}%"))
+     result = search_movies(search, page, limit)
 
-     movies = query.all()
-     return jsonify([movie.to_dict() for movie in movies]), 200
+     return jsonify(result), 200
 
-@movie_bp('/movies', methods=['GET'])
+@movie_bp.route('/movies/genre', methods=['GET'])
 @jwt_required()
 def get_movie_by_genre():
 
@@ -60,33 +69,11 @@ def get_movie_by_genre():
 
     genre = request.args.get('genre', '').strip()
 
-    if genre:
-         
-         genre = Genres.query.filter(Genres.name.ilike(genre)).first()
-         if not genre:
-              return jsonify({
-                   "movies": [],
-                   "page": page,
-                   "limit": limit,
-                   "total": 0
-              }), 200
+    result = get_movies_by_genre(genre, page, limit)
 
-         query = Movies.query.join(MovieGenres).filter(MovieGenres.genre_id == genre.id)
-    else:
-         query = Movies.query
+    return jsonify(result), 200
 
-    calculate_offset = (page-1)*limit
-    total = query.count()
-    records = query.offset(calculate_offset).limit(limit).all()
-
-    return jsonify({
-         "movies": [mv.to_dict() for mv in records],
-         "page": page,
-         "limit": limit,
-         "total": total
-    }), 200
-
-@movie_bp.route('/movies', methods=['GET'])
+@movie_bp.route('/movies/actor', methods=['GET'])
 @jwt_required()
 def get_movies_by_actors():
 
@@ -95,27 +82,37 @@ def get_movies_by_actors():
 
      actor = request.args.get('actor', '').strip()
 
-     if actor:
+     result = get_movies_by_actor(actor, page, limit)
 
-          actor = Actors.query.filter(Actors.full_name.ilike(actor)).first()
-          if not actor:
-               return jsonify({
-                    "movies": [],
-                    "page": page,
-                    "limit": limit,
-                    "total": 0
-               }), 200
-          query = Movies.query.join(MovieActors).filter(MovieActors.actor_id == actor.id)
-     else:
-          query = Movies.query
+     return jsonify(result), 200
 
-     calculate_offset = (page-1)*limit
-     total = query.count()
-     records = query.offset(calculate_offset).limit(limit).all()
+@movie_bp.route('/movies/search-tmdb', methods=['GET'])
+@admin_required
+def search_tmdb_movies():
+
+    query = request.args.get('query', '').strip()
+
+    if not query:
+        return jsonify({"error": "Movie title is required"}), 400
+
+    result = search_external_movies(query)
+
+    return jsonify(result), 200
+
+@movie_bp.route('/movies/import/<int:tmdb_id>', methods=['POST'])
+@admin_required
+def create_movies(tmdb_id):
+
+     admin_id = int(get_jwt_identity())
+
+     result, error = create_movie(tmdb_id, admin_id)
+
+     if error:
+          status_code = 409 if error == "Movie already exists." else 404
+
+          return jsonify({"error": error}), status_code
 
      return jsonify({
-          "movie": [mv.to_dict() for mv in records],
-          "page": page,
-          "limit": limit,
-          "total": total
-     }), 200
+          "msg": "Movie created successfully",
+          "movie": result
+     }), 201
