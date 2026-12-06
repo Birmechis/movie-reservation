@@ -9,7 +9,7 @@ class Genres(db.Model):
     name = db.Column(db.String(120), nullable=False)
 
     movie_genres = db.relationship(
-        "MoiveGenres",
+        "MovieGenres",
         back_populates="genre", cascade="all, delete-orphan"
     )
 
