@@ -41,6 +41,7 @@ class Movies(db.Model):
         return {
             "id": self.id,
             "user_id": self.user_id,
+            "tmdb_id": self.tmdb_id,
             "title": self.title,
             "description": self.description,
             "duration_minutes": self.duration_minutes,
