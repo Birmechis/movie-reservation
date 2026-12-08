@@ -1,8 +1,7 @@
 from datetime import datetime
-from typing import cast
-from flask import jsonify
+from flask import jsonify, request
 from app.extension import db
-from app.models import Users, Movies, Genres, MovieGenres, Actors, MovieActors
+from app.models import Movies, Genres, MovieGenres, Actors, MovieActors
 from app.services.tmdb_service import fetch_movie_data, search_tmdb_movies
 
 
@@ -222,86 +221,40 @@ def create_movie(tmdb_id, admin_id):
     return new_movie.to_dict(), None
 
 
-def backfill_movie_actors():
-    # Get all existing movies that came from TMDB
-    movies = Movies.query.filter(
-        Movies.tmdb_id.isnot(None)
-    ).all()
+def update_movie_status(admin_id, tmdb_id ):
 
-    total_actors_saved = 0
-    total_relationships_saved = 0
-    failed_movies = []
+    data = request.get_json()
 
-    for movie in movies:
-        try:
-            # Fetch the movie details and its cast from TMDB
-            tmdb_data = fetch_movie_data(
-                f"movie/{movie.tmdb_id}",
-                params={"append_to_response": "credits"}
-            )
+    movie = Movies.query.filter_by(tmdb_id=tmdb_id).first()
 
-            cast = tmdb_data.get("credits", {}).get("cast", [])
+    if not movie:
+        return None, "Movie not found"
 
-            if not cast:
-                print(f"No cast found for: {movie.title}")
-                continue
+    if movie.user_id != admin_id:
+        return None, "Forbidden"
 
-            for actor_data in cast[:20]:
-                tmdb_actor_id = actor_data.get("id")
+    status = data.get('status')
 
-                if not tmdb_actor_id:
-                    continue
+    if not isinstance(status, str) or not status.strip() or not status:
+        return None, "Status is required and must be a non-empty string."
 
-                # Check whether this actor already exists
-                actor = Actors.query.filter_by(
-                    tmdb_id=tmdb_actor_id
-                ).first()
+    movie.status = status
 
-                if not actor:
-                    actor = Actors(
-                        tmdb_id=tmdb_actor_id,
-                        full_name=actor_data["name"],
-                        photo_url=(
-                            f"https://image.tmdb.org/t/p/w500"
-                            f"{actor_data.get('profile_path')}"
-                            if actor_data.get("profile_path")
-                            else None
-                        )
-                    )
+    db.session.commit()
 
-                    db.session.add(actor)
-                    db.session.flush()
+    return movie.to_dict(), None
+    
+def delete_movies(admin_id, tmdb_id):
 
-                    total_actors_saved += 1
+    movie = Movies.query.filter_by(tmdb_id=tmdb_id).first()
 
-                # Check whether this movie-actor relationship exists
-                existing_relationship = MovieActors.query.filter_by(
-                    movie_id=movie.id,
-                    actor_id=actor.id
-                ).first()
+    if not movie:
+        return None, "Movie not found"
 
-                if not existing_relationship:
-                    movie_actor = MovieActors(
-                        movie_id=movie.id,
-                        actor_id=actor.id
-                    )
+    if movie.user_id != admin_id:
+        return None, "Forbidden"
 
-                    db.session.add(movie_actor)
-                    total_relationships_saved += 1
+    db.session.delete(movie)
+    db.session.commit()
 
-            # Save changes for this movie
-            db.session.commit()
-
-            print(f"Actors processed successfully: {movie.title}")
-
-        except Exception as e:
-            db.session.rollback()
-            failed_movies.append(movie.title)
-            print(f"Failed to process {movie.title}: {e}")
-
-    return {
-        "movies_processed": len(movies),
-        "new_actors_saved": total_actors_saved,
-        "new_relationships_saved": total_relationships_saved,
-        "failed_movies": failed_movies
-    }
+    return movie.to_dict(), None
