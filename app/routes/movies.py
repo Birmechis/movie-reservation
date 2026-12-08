@@ -9,8 +9,11 @@ from app.services.movie_service import (
      get_movies_by_genre,
      create_movie,
      get_movies_by_actor,
-     search_external_movies
+     search_external_movies,
+     update_movie_status,
+     delete_movies
 )
+from app.models import Movies
 
 movie_bp = Blueprint('movie', __name__)
 
@@ -116,3 +119,39 @@ def create_movies(tmdb_id):
           "msg": "Movie created successfully",
           "movie": result
      }), 201
+
+@movie_bp.route('/movies/update/<int:tmdb_id>', methods=['PUT'])
+@admin_required
+def update_movies_statuses(tmdb_id):
+
+     admin_id = int(get_jwt_identity())
+
+     result, error = update_movie_status(admin_id, tmdb_id)
+
+     if error:
+          status_code = 403 if error == "Forbidden" else 404
+
+          return jsonify({"error": error}), status_code
+
+     return jsonify({
+          "msg": "Movie updated successfully",
+          "movie": result
+     }), 200
+
+@movie_bp.route('/movies/delete/<int:tmdb_id>', methods=['DELETE'])
+@admin_required
+def delete_movie(tmdb_id):
+
+     admin_id = int(get_jwt_identity())
+
+     result, error = delete_movies(admin_id, tmdb_id)
+
+     if error:
+          status_code = 403 if error == "Forbidden" else 404
+
+          return jsonify({"error": error}), status_code
+
+     return jsonify({
+          "msg": "Deleted successfully",
+          "movie": result
+     }),200
