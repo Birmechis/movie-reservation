@@ -1,6 +1,5 @@
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import get_jwt_identity, jwt_required
-from app.models import Users
+from flask_jwt_extended import jwt_required
 from app.services.genre_actors import all_actors, all_genres, genre_by_id, actor_by_id
 
 genact_bp = Blueprint('genre_actor', __name__)
