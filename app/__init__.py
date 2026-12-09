@@ -15,8 +15,10 @@ def create_app():
 
     from app.routes.auth import auth_bp
     from app.routes.movies import movie_bp
+    from app.routes.genre_actor import genact_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/v1/auth')
     app.register_blueprint(movie_bp, url_prefix="/api/v1/")
+    app.register_blueprint(genact_bp, url_prefix='/api/v1')
 
     return app
