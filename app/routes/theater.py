@@ -1,0 +1,104 @@
+from functools import wraps
+from app.models.users import Users
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required, verify_jwt_in_request, get_jwt_identity
+from app.services.theater_service import(
+    all_theater, 
+    theater_by_id, 
+    theater_creation, 
+    theater_deletion, 
+    theater_edit
+)
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        verify_jwt_in_request()
+        user_id = int(get_jwt_identity())
+
+        user = Users.query.get(user_id)
+
+        if not user or user.role != "ADMIN":
+            return jsonify({
+                "msg": "Admin access required"
+            }), 403
+
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
+theater_bp = Blueprint('theater', __name__)
+
+@theater_bp.route('/theater', methods=['GET'])
+@jwt_required()
+def get_theater():
+
+    page = max(1, request.args.get('page', 1, tyoe=int))
+    limit = max(1, min(request.args.get('limit', 1, type=int)), 50)
+
+    result = all_theater(page, limit)
+
+    return jsonify(result), 200
+
+@theater_bp.route('/theater/<int:theater_id>', methods=['GET'])
+@jwt_required()
+def get_theater_by_id(theater_id):
+
+    result = theater_by_id(theater_id)
+
+    return jsonify(result), 200
+
+@theater_bp.route('/theater', methods=['POST'])
+@admin_required
+def create_theater():
+
+    data = request.get_json(silent=True)
+    admin_id = int(get_jwt_identity())
+
+    result, error = theater_creation(data, admin_id)
+    if error:
+       return jsonify({
+           "error": error
+       }), 400
+
+    return jsonify({
+        "msg": "Theater created successfully",
+        "theaters": result
+    }), 201
+
+@theater_bp.route('/theater/<int:theater_id>', methods=['PUT'])
+@admin_required
+def update_theater(theater_id):
+
+    data = request.get_json(silent=True)
+    admin_id = int(get_jwt_identity())
+
+    result, error = theater_edit(data, admin_id)
+
+    if error:
+        return jsonify({"error": error}), 400
+
+    return jsonify({
+        "msg": "Update successfull",
+        "theaters": result
+    }), 200
+
+@theater_bp.route('/theater/<int:theater_id>', methods=["DELETE"])
+@admin_required
+def delete_theater(theater_id):
+
+    data = request.get_json(silent=True)
+    admin_id = int(get_jwt_identity())
+
+    result, error = theater_deletion(data, admin_id)
+
+    if error:
+        status_code = 403 if error == "Forbidden" else 404
+
+        return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "msg": "Deleted successfully",
+        "movie": result
+    }),200
