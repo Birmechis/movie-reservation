@@ -7,7 +7,12 @@ from app.services.theater_service import(
     theater_by_id, 
     theater_creation, 
     theater_deletion, 
-    theater_edit
+    theater_edit,
+    screens_in_theater,
+    all_screens,
+    add_screens,
+    edit_screens,
+    delete_screen
 )
 
 def admin_required(fn):
@@ -57,10 +62,10 @@ def create_theater():
     admin_id = int(get_jwt_identity())
 
     result, error = theater_creation(data, admin_id)
+
     if error:
-       return jsonify({
-           "error": error
-       }), 400
+        status_code = 409 if error=="Theaters already exists" else 400
+        return jsonify({"error": error}), status_code
 
     return jsonify({
         "msg": "Theater created successfully",
@@ -74,10 +79,11 @@ def update_theater(theater_id):
     data = request.get_json(silent=True)
     admin_id = int(get_jwt_identity())
 
-    result, error = theater_edit(data, admin_id)
+    result, error = theater_edit(data, theater_id, admin_id)
 
     if error:
-        return jsonify({"error": error}), 400
+        status_code = 404 if error == "Theater not found" else 400
+        return jsonify({"error": error}), status_code
 
     return jsonify({
         "msg": "Update successfull",
@@ -88,10 +94,9 @@ def update_theater(theater_id):
 @admin_required
 def delete_theater(theater_id):
 
-    data = request.get_json(silent=True)
     admin_id = int(get_jwt_identity())
 
-    result, error = theater_deletion(data, admin_id)
+    result, error = theater_deletion(admin_id, theater_id)
 
     if error:
         status_code = 403 if error == "Forbidden" else 404
@@ -102,3 +107,81 @@ def delete_theater(theater_id):
         "msg": "Deleted successfully",
         "movie": result
     }),200
+
+@theater_bp.route('/theater/<int:theater_id>/screens', methods=['GET'])
+@jwt_required()
+def get_screens_in_theater(theater_id):
+
+    result, error = screens_in_theater(theater_id)
+
+    if error:
+          status_code = 404 if error == "Theater not found" else 400
+          return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "screens in theater": result
+    }), 200
+
+@theater_bp.route('/screens', methods=["GET"])
+@jwt_required()
+def get_all_screens():
+
+    page = max(1, request.args.get('page', 1, tyoe=int))
+    limit = max(1, min(request.args.get('limit', 1, type=int)), 50)
+
+    result = all_screens(page, limit)
+
+    return jsonify(result), 200
+
+@theater_bp.route('/theater/<int:theater_id>/screens', methods=['POST'])
+@admin_required
+def create_screen(theater_id):
+
+    data = request.get_json(silent=True)
+    admin_id = int(get_jwt_identity())
+
+    result, error = add_screens(data, admin_id, theater_id)
+
+    if error:
+        status_code = 409 if error == "screans already exist" else 404 if error in ["Screen not found", "Theater not found"] else 400
+        return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "msg": "Screen created successfully",
+        "screens": result
+    }), 201
+
+@theater_bp.route('/screens/<int:screen_id>', methods=['PUT'])
+@admin_required
+def update_screens(screen_id):
+
+    data = request.get_json(silent=True)
+    admin_id = int(get_jwt_identity())
+
+    result, error = edit_screens(data, admin_id, screen_id)
+
+    if error:
+        status_code = 403 if error=="Forbidden" else 404 if error in ["Screen not found", "Theater not found"] else 400
+        return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "msg": "screen updated successfully",
+        "screen": result
+    }), 200
+
+@theater_bp.route('/screens/<int:screen_id>', methods=['DELETE'])
+@admin_required
+def delete_screens(screen_id):
+
+    admin_id = int(get_jwt_identity())
+
+    result, error = delete_screen(admin_id, screen_id)
+
+    if error:
+        status_code = 403 if error=="Forbidden" else 404 if error in ["Screen not found", "Theater not found"] else 400
+        return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "msg": "screen deleted successfully",
+        "screen": result
+    }), 200
