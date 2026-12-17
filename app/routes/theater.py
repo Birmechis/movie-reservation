@@ -39,8 +39,8 @@ theater_bp = Blueprint('theater', __name__)
 @jwt_required()
 def get_theater():
 
-    page = max(1, request.args.get('page', 1, tyoe=int))
-    limit = max(1, min(request.args.get('limit', 1, type=int)), 50)
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = max(1, min(request.args.get('limit', 10, type=int), 50))
 
     result = all_theater(page, limit)
 
@@ -82,7 +82,7 @@ def update_theater(theater_id):
     result, error = theater_edit(data, theater_id, admin_id)
 
     if error:
-        status_code = 404 if error == "Theater not found" else 400
+        status_code = 403 if error=="Forbidden" else 404 if error in ["theater not found"] else 400
         return jsonify({"error": error}), status_code
 
     return jsonify({
@@ -126,8 +126,8 @@ def get_screens_in_theater(theater_id):
 @jwt_required()
 def get_all_screens():
 
-    page = max(1, request.args.get('page', 1, tyoe=int))
-    limit = max(1, min(request.args.get('limit', 1, type=int)), 50)
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = max(1, min(request.args.get('limit', 10, type=int), 50))
 
     result = all_screens(page, limit)
 
