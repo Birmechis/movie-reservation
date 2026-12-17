@@ -69,7 +69,7 @@ def theater_edit(data, theater_id, admin_id):
         return None, "Invalid input: theater name is required"
 
     name=data['name'].strip()
-    city=data.get('name')
+    city=data.get('city')
 
     theater = Theaters.query.get(theater_id)
 
@@ -124,7 +124,7 @@ def screens_in_theater(theater_id):
         "theater_id": theater.id,
         "theater_name": theater.name,
         "screens": [screen.to_dict() for screen in screens]
-    }
+    }, None
 
 def all_screens(page, limit):
 
@@ -146,7 +146,7 @@ def add_screens(data, admin_id, theater_id):
 
     name = data.get('name')
     screen_type = data.get('screen_type')
-    total_seat = data.get('total_seat')
+    total_seats = data.get('total_seats')
     status = data.get('status')
 
     existing_screen = Screens.query.filter_by(name=name, screen_type=screen_type).first()
@@ -154,10 +154,10 @@ def add_screens(data, admin_id, theater_id):
     if existing_screen:
         return None, "Screens already exist"
 
-    if not name or not screen_type or status or total_seat is None:
+    if not name or not screen_type or not status or total_seats is None:
         return None, "name, screen_type, status, and total_seat are required"
 
-    if not isinstance(total_seat, int) or total_seat <= 0:
+    if not isinstance(total_seats, int) or total_seats <= 0:
         return None, "total_seat must be a postive integer"
 
     theater = Theaters.query.get(theater_id)
@@ -169,7 +169,7 @@ def add_screens(data, admin_id, theater_id):
         theater_id=theater.id,
         name=name,
         screen_type=screen_type,
-        total_seat=total_seat,
+        total_seats=total_seats,
         status=status
     )
 
@@ -185,13 +185,13 @@ def edit_screens(data, admin_id, screen_id):
 
        name = data.get('name')
        screen_type = data.get('screen_type')
-       total_seat = data.get('total_seat')
+       total_seats = data.get('total_seats')
        status = data.get('status')
 
-       if not name or not screen_type or not status or total_seat is None:
+       if not name or not screen_type or not status or total_seats is None:
            return None, "name, screen_type, status, and total_seat are required"
 
-       if not isinstance(total_seat, int) or total_seat <= 0:
+       if not isinstance(total_seats, int) or total_seats <= 0:
            return None, "total_seat must be a postive integer"
 
        screen = Screens.query.get(screen_id)
@@ -206,7 +206,7 @@ def edit_screens(data, admin_id, screen_id):
 
        screen.name=name
        screen.screen_type=screen_type
-       screen.total_seat=total_seat
+       screen.total_seats=total_seats
        screen.status=status
 
        db.session.commit()
