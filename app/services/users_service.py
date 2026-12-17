@@ -14,29 +14,29 @@ auth_bp = Blueprint('auth', __name__)
 def validate_auth(data, is_signup=True):
 
     if not isinstance(data, dict) or not data:
-        return None, (jsonify({
+        return None, {
             "error": "Invalid input data. Expected a non-empty JSON object."
-        }), 400)
+        }
 
     email = data.get('email')
     password = data.get('password')
 
     if not isinstance(email, str) or not isinstance(password, str):
-        return None, (jsonify({
+        return None, {
             "error": "Invalid email or password. Expected string values."
-        }), 400)
+        }
     
     email = email.strip().lower()
 
     if not EMAIL_REGEX.match(email):
-        return None, (jsonify({
+        return None, {
             "error": "Invalid email format."
-        }), 400)
+        }
 
     if not password or not password.strip():
-        return None, (jsonify({
+        return None, {
             "error": "Please provide a non-empty value for the password."
-        }), 400)
+        }
 
     cleaned_data = {
         "email": email,
@@ -48,39 +48,39 @@ def validate_auth(data, is_signup=True):
         full_name = data.get('full_name')
 
         if not isinstance(full_name, str):
-            return None, (jsonify({
+            return None, {
                 "error": "Invalid full name. Expected a string value."
-            }), 400)
+            }
 
         full_name = " ".join(full_name.split())
 
         if not FULL_NAME_REGEX.match(full_name):
-            return None, (jsonify({
+            return None, {
                 "error": "Invalid  full name. Must be 2-50 character and contain only letters, spaces, hyphens, periods, or apostrophes."
-            }), 400)
+            }
 
         username = data.get('username')
 
         if not isinstance(username, str):
-            return None, (jsonify({
+            return None, {
                 "error": "Invalid username. Expected a string value."
-            }), 400)
+            }
 
         username = username.strip()
         if not USERNAME_REGEX.match(username):
-            return None, (jsonify({
+            return None, {
                 "error": "Invalid username format. Username must be 3-20 characters long and can contain letters, numbers, underscores, hyphens, and periods."
-            }), 400)
+            }
 
         if len(password) < 8:
-            return None, (jsonify({
+            return None, {
                 "error": "Password must be at least 8 characters long."
-            }), 400)
+            }
 
         if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password) or not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
-            return None, (jsonify({
+            return None, {
                 "error": "Password must contain at least one letter and one number and special character."
-            }), 400)
+            }
 
         cleaned_data["full_name"] = full_name
         cleaned_data["username"] = username
@@ -115,7 +115,7 @@ def register_user(data):
 
 def authenticate_user(data):
 
-    cleaned, error = validate_auth(data, is_signup=True)
+    cleaned, error = validate_auth(data, is_signup=False)
 
     if error:
         return error, 400
