@@ -33,7 +33,7 @@ def logout():
     session.clear()
     return jsonify({"msg": "Logged out successfully"}), 200
 
-@auth_bp.route('/refresh_token', methods=["POST"])
+@auth_bp.route('/refresh-token', methods=["POST"])
 @jwt_required(refresh=True)
 def refresh_token():
     current_user = int(get_jwt_identity())
