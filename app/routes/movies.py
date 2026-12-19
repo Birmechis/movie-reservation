@@ -11,7 +11,11 @@ from app.services.movie_service import (
      get_movies_by_actor,
      search_external_movies,
      update_movie_status,
-     delete_movies
+     delete_movies,
+     all_genres,
+     all_actors,
+     genre_by_id,
+     actor_by_id
 )
 from app.models import Movies
 
@@ -155,3 +159,40 @@ def delete_movie(tmdb_id):
           "msg": "Deleted successfully",
           "movie": result
      }),200
+
+@movie_bp.route('/genre', methods=['GET'])
+@jwt_required()
+def get_genres():
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = max(1, min(request.args.get('limit', 10, type=int), 50))
+
+    result = all_genres(page, limit)
+
+    return jsonify(result), 200
+
+
+@movie_bp.route('/genre/<int:genre_id>', methods=['GET'])
+@jwt_required()
+def get_genre_by_id(genre_id):
+    result = genre_by_id(genre_id)
+
+    return jsonify(result), 200
+
+
+@movie_bp.route('/actor', methods=['GET'])
+@jwt_required()
+def get_actors():
+    page = max(1, request.args.get('page', 1, type=int))
+    limit = max(1, min(request.args.get('limit', 1, type=int), 50))
+
+    result = all_actors(page, limit)
+
+    return jsonify(result), 200
+
+
+@movie_bp.route('/actors/<int:actor_id>', methods=['GET'])
+@jwt_required()
+def get_actor_by_id(actor_id):
+    result = actor_by_id(actor_id)
+
+    return jsonify(result), 200
