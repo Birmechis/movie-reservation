@@ -1,6 +1,5 @@
 from app.extension import db
-from flask_jwt_extended import get_jwt_identity
-from app.models.theater import Theaters, Screens
+from app.models.theater import Theaters, Screens, Seats
 
 
 def all_theater(page, limit):
@@ -229,3 +228,131 @@ def delete_screen(admin_id, screen_id):
     db.session.commit()
 
     return screen.to_dict(), None
+
+def add_seats(data, admin_id, screen_id):
+    
+    if not data:
+        return None, "Invalid input missing json object"
+
+    row = data.get('row')
+    seat_number = data.get('seat_number')
+    seat_type = data.get('seat_type')
+    status = data.get('status')
+
+    if not isinstance(seat_number, int) or seat_number <=0:
+        return None, "Seat number must be postive integer"
+
+    screens = Screens.query.get(screen_id)
+
+    if not screens:
+        return None, "Screens not found"
+
+    existing_seats = Seats.query.filter_by(row=row, seat_number=seat_number).first()
+
+    if existing_seats:
+        return None, "Seats already exists"
+
+    new_seat = Seats(
+        screen_id=screens.id,
+        row=row,
+        seat_number=seat_number,
+        seat_type=seat_type,
+        status=status
+    )
+
+    db.session.add(new_seat)
+    db.session.commit()
+
+    return new_seat.to_dict(), None
+
+def all_seats(page, limit):
+     
+    calculate_offset = (page-1) * limit
+    total = Seats.query.count()
+    records = Seats.query.offset(calculate_offset).limit(limit).all()
+
+    return {
+        "seats": [seat.to_dict() for seat in records],
+        "page": page,
+        "limit": limit,
+        "total": total
+    }
+def seat_in_screens(screen_id):
+
+    screens = Screens.query.get(screen_id)
+
+    if not screens:
+        return None, "Screens not found"
+
+    seats = Seats.query.filter_by(screen_id=screen_id).all()
+
+    return {
+        "screen_id": screens.id,
+        "screen_name": screens.name,
+        "seats": [seat.to_dict() for seat in seats]
+    }, None
+
+def edit_seats(data, admin_id, seat_id):
+     
+    if not data:
+        return None, "Invalid input missing json object"
+
+    row = data.get('row')
+    seat_number = data.get('seat_number')
+    seat_type = data.get('seat_type')
+    status = data.get('status')
+
+    if not isinstance(seat_number, int) or seat_number <=0:
+        return None, "Seat number must be postive integer"
+
+    seats = Seats.query.get(seat_id)
+
+    if not seats:
+        return None, "Seats not found"
+
+    screens = Screens.query.get(seats.screen_id)
+
+    if not screens:
+        return None, "Screens not found"
+
+    theaters = Theaters.query.get(screens.theater_id)
+
+    if not theaters:
+        return None, "Theater not found"
+
+    if theaters.user_id != admin_id:
+        return None, "Forbidden"
+
+    seats.row=row
+    seats.seat_number=seat_number
+    seats.seat_type=seat_type
+    seats.status=status
+
+    db.session.commit()
+
+    return seats.to_dict(), None
+
+def remove_seat(admin_id, seat_id):
+
+    seats = Seats.query.get(seat_id)
+
+    if not seats:
+        return None, "Seats not found"
+
+    screens = Screens.query.get(seats.screen_id)
+
+    if not screens:
+        return None, "Screens not found"
+
+    theaters = Theaters.query.get(screens.theater_id)
+
+    if not theaters:
+        return None, "Theater not found"
+
+    if theaters.user_id != admin_id:
+        return None, "Forbidden"
+
+    db.session.delete(seats)
+    db.session.commit()
+
+    return seats.to_dict(), None
