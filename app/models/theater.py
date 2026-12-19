@@ -17,12 +17,17 @@ class Theaters(db.Model):
     status = db.Column(db.String(80), default='ACTIVE')
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
-
+  
     screens = db.relationship(
         "Screens",
         backref="theater",
         lazy=True,
         cascade="all, delete-orphan"
+    )
+
+    seats = db.relationship(
+        "Seats",
+        back_populates='screens',   
     )
 
     def to_dict(self):
@@ -70,4 +75,41 @@ class Screens(db.Model):
 
     def __repr__(self):
         return f"Screens: {self.name}, {self.total_seats}"
-    
+
+
+class Seats(db.Model):
+    __tablename__ = "seats"
+
+    id = db.Column(db.Integer, primary_key=True)
+    screen_id = db.Column(
+        db.Integer,
+        db.ForeignKey("screens.id"),
+        nullable=False
+    )
+    row = db.Column(db.String(10), nullable=False)
+    seat_number = db.Column(db.Integer, nullable=False)
+    seat_type = db.Column(db.String(50), default="STANDARD")
+    status = db.Column(db.String(50), default="ACTIVE")
+    screen = db.relationship("Screens", back_populates="seats")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "screen_id",
+            "row",
+            "seat_number",
+            name="uq_screen_row_seat"
+        ),
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "screen_id": self.screen_id,
+            "row": self.row,
+            "seat_number": self.seat_number,
+            "seat_type": self.seat_type,
+            "status": self.status
+        }
+
+    def __repr__(self):
+        return f"Seats: {self.row}, {self.seat_number}"
