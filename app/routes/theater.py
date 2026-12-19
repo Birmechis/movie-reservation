@@ -12,7 +12,12 @@ from app.services.theater_service import(
     all_screens,
     add_screens,
     edit_screens,
-    delete_screen
+    delete_screen,
+    add_seats,
+    seat_in_screens,
+    all_seats,
+    edit_seats,
+    remove_seat,
 )
 
 def admin_required(fn):
@@ -184,4 +189,72 @@ def delete_screens(screen_id):
     return jsonify({
         "msg": "screen deleted successfully",
         "screen": result
+    }), 200
+
+@theater_bp.route("/screens/<int:screen_id>/seats", methods=["POST"])
+@admin_required
+def create_seat(screen_id):
+    admin_id = get_jwt_identity()
+    data = request.get_json(silent=True)
+
+    result, error = add_seats(data, admin_id, screen_id)
+  
+    if error:
+        status_code = 409 if error == "Seats already exist" else 404 if error in ["Screens not found"] else 400
+        return jsonify({"error": error}), status_code
+
+    return jsonify({
+        "msg": "Seats created successfully",
+        "seats": result
+    }), 201
+
+@theater_bp.route("/seats", methods=["GET"])
+def get_all_seats():
+    page = max(1, request.args.get("page", default=1, type=int))
+    limit = max(1, min(request.args.get("limit", default=10, type=int), 50))
+
+    result = all_seats(page, limit)
+    return jsonify(result), 200
+
+@theater_bp.route("/screens/<int:screen_id>/seats", methods=["GET"])
+def get_seats_by_screen(screen_id):
+    result, error = seat_in_screens(screen_id)
+    if error:
+        return jsonify({"error": error}), 404
+
+    return jsonify(result), 200
+
+@theater_bp.route("/seats/<int:seat_id>", methods=["PUT"])
+@admin_required
+def update_seat(seat_id):
+    admin_id = int(get_jwt_identity())
+    data = request.get_json(silent=True)
+
+    result, error = edit_seats(data, admin_id, seat_id)
+    if error:
+        if error == "Forbidden":
+            return jsonify({"error": error}), 403
+        if "not found" in error.lower():
+            return jsonify({"error": error}), 404
+        return jsonify({"error": error}), 400
+
+    return jsonify({
+        "msg": "Seat updated successfully",
+        "seat": result
+    }), 200
+
+@theater_bp.route("/seats/<int:seat_id>", methods=["DELETE"])
+@admin_required
+def delete_seat(seat_id):
+    admin_id = get_jwt_identity()
+
+    result, error = remove_seat(admin_id, seat_id)
+    if error:
+        if error == "Forbidden":
+            return jsonify({"error": error}), 403
+        return jsonify({"error": error}), 404
+
+    return jsonify({
+        "msg": "Seat deleted successfully",
+        "seat": result
     }), 200
