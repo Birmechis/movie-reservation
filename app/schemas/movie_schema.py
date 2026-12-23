@@ -20,17 +20,6 @@ class ActorSchema(Schema):
     biography = fields.Str(allow_none=True)
     photo_url = fields.Str(allow_none=True)
 
-class MovieGenreSchema(Schema):
-    
-    movie_id = fields.Int(required=True)
-    genre_id = fields.Int(required=True)
-    genre_name = fields.Str(dump_only=True)
-
-
-class MovieActorSchema(Schema):
-    
-    movie_id = fields.Int(required=True)
-    actor_id = fields.Int(required=True)
 
 class MovieSchema(Schema):
   
@@ -52,14 +41,6 @@ class MovieSchema(Schema):
   updated_at = fields.DateTime(dump_only=True)
   genres = fields.List(fields.Nested(GenreSchema), dump_only=True)
   actors = fields.List(fields.Nested(ActorSchema), dump_only=True)
-
-
-class MovieCreateSchema(Schema):
-    
-    tmdb_id=fields.Int(
-        required=True,
-        error_messages={"required": "TMDB ID is required"}
-    )
 
 class MovieUpdateSchema(Schema):
    
