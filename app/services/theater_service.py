@@ -1,6 +1,18 @@
 from app.extension import db
+from marshmallow import ValidationError
 from app.models.theater import Theaters, Screens, Seats
-
+from app.schemas.theater_schema import(
+    TheaterSchema,
+    TheaterCreateSchema,
+    TheaterUpdateSchema,
+    ScreenSchema,
+    ScreenCreateSchema,
+    ScreenUpdateSchema,
+    SeatSchema,
+    SeatCreateSchema,
+    SeatUpdateSchema,
+    serialize
+)
 
 def all_theater(page, limit):
 
@@ -9,7 +21,7 @@ def all_theater(page, limit):
     records = Theaters.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "theater": [theater.to_dict() for theater in records],
+        "theater": serialize(records, TheaterSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -23,77 +35,67 @@ def theater_by_id(theater_id):
         return None, "Theaters not found"
 
     return {
-        "theater": theater.to_dict()
+        "theater": serialize(theater, TheaterSchema),
     }
 
 def theater_creation(data, admin_id):
 
-    if not data or not data.get('name'):
-        return None, "Invalid input: theater name is required"
+    schema = TheaterCreateSchema()
 
-    name = data['name'].strip()
-    city = data.get('city')
+    try:
+        validated_data  = schema.load(data)
+    except ValidationError as e:
+        return {
+            "error": "Validation failed",
+            "messages": e.messages
+        }
 
-    existing_theater = Theaters.query.filter_by(name=name, city=city).first()
+    existing_theater = Theaters.query.filter_by(name=validated_data['name'], city=validated_data['city']).first()
 
     if existing_theater:
         return None, "Theaters already exists"
 
-    latitude = data.get('latitude')
-    longitude = data.get('longitude')
-
-    if latitude is not None and not (-90 <= float(latitude) <= 90):
-        return None, "Latitude must be between -90 and 90"
-    if longitude is not None and not  (-180 <= float(longitude) <= 180):
-        return None, "Longitude must be between -180 and 180"
-
     new_theater = Theaters(
-        name=name,
-        location=data.get('location'),
-        city=city,
-        latitude=latitude,
-        longitude=longitude,
-        description=data.get('description'),
-        status=data.get('status')
+        name=validated_data['name'],
+        location=validated_data.get('location'),
+        city=validated_data.get('city'),
+        latitude=validated_data.get('latitude'),
+        longitude=validated_data.get('longitude'),
+        description=validated_data.get('description'),
+        status=validated_data.get('status')
     )
 
     db.session.add(new_theater)
     db.session.commit()
 
-    return new_theater.to_dict(), None
+    return serialize(new_theater, TheaterSchema), None
 
 def theater_edit(data, theater_id, admin_id):
   
-    if not data or not data.get('name'):
-        return None, "Invalid input: theater name is required"
-
-    name=data['name'].strip()
-    city=data.get('city')
-
     theater = Theaters.query.get(theater_id)
+
+    if not theater:
+        return None, "Theater not found"
 
     if theater.user_id != admin_id:
         return None, "Forbidden"
 
-    latitude = data.get('latitude')
-    longitude = data.get('longitude')
-    
-    if latitude is not None and not (-90 <= float(latitude) <= 90):
-        return None, "Latitude must be between -90 and 90"
-    if longitude is not None and not  (-180 <= float(longitude) <= 180):
-        return None, "Longitude must be between -180 and 180"
-    
-    theater.name=name
-    theater.location=data.get('location')
-    theater.city=city
-    theater.latitude=latitude
-    theater.longitude=longitude
-    theater.status=data.get('status')
+    schema = TheaterUpdateSchema()
+
+    try:
+        validated_data  = schema.load(data)
+    except ValidationError as e:
+        return {
+            "error": "Validation failed",
+            "messages": e.messages
+        }
+
+    for key, value in validated_data.items():
+        setattr(theater, key, value)
 
     db.session.commit()
 
-    return theater.to_dict(), None
-
+    return serialize(theater, TheaterSchema), None
 
 def theater_deletion(admin_id, theater_id):
 
@@ -108,7 +110,7 @@ def theater_deletion(admin_id, theater_id):
     db.session.delete(theater)
     db.session.commit()
 
-    return theater.to_dict(), None
+    return serialize(theater, TheaterSchema), None
 
 def screens_in_theater(theater_id):
 
@@ -122,7 +124,7 @@ def screens_in_theater(theater_id):
     return {
         "theater_id": theater.id,
         "theater_name": theater.name,
-        "screens": [screen.to_dict() for screen in screens]
+        "screens": serialize(screens, ScreenSchema, many=True)
     }, None
 
 def all_screens(page, limit):
@@ -132,7 +134,7 @@ def all_screens(page, limit):
     records = Screens.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "screens":[screen.to_dict() for screen in records],
+        "screens":serialize(records, ScreenSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total_count
@@ -140,58 +142,40 @@ def all_screens(page, limit):
 
 def add_screens(data, admin_id, theater_id):
 
-    if not data:
-        return None, "Invalid input missing json object"
+    schema = ScreenCreateSchema()
 
-    name = data.get('name')
-    screen_type = data.get('screen_type')
-    total_seats = data.get('total_seats')
-    status = data.get('status')
-
-    existing_screen = Screens.query.filter_by(name=name, screen_type=screen_type).first()
-
-    if existing_screen:
-        return None, "Screens already exist"
-
-    if not name or not screen_type or not status or total_seats is None:
-        return None, "name, screen_type, status, and total_seat are required"
-
-    if not isinstance(total_seats, int) or total_seats <= 0:
-        return None, "total_seat must be a postive integer"
-
+    try:
+        validated_data  = schema.load(data)
+    except ValidationError as e:
+        return {
+            "error": "Validation failed",
+            "messages": e.messages
+        }
+    
     theater = Theaters.query.get(theater_id)
 
     if not theater:
         return None, "Theater not found"
+    
+    existing_screen = Screens.query.filter_by(name=validated_data['name'], screen_type=validated_data['screen_type']).first()
+
+    if existing_screen:
+        return None, "Screens already exist"
 
     new_screen = Screens(
         theater_id=theater.id,
-        name=name,
-        screen_type=screen_type,
-        total_seats=total_seats,
-        status=status
+        name=validated_data['name'],
+        screen_type=validated_data['screen_type'],
+        total_seats=validated_data['total_seats'],
+        status=validated_data['status']
     )
 
     db.session.add(new_screen)
     db.session.commit()
 
-    return new_screen.to_dict(), None
+    return serialize(new_screen, ScreenSchema), None
 
 def edit_screens(data, admin_id, screen_id):
-
-       if not data:
-            return None, "Invalid input missing json object"
-
-       name = data.get('name')
-       screen_type = data.get('screen_type')
-       total_seats = data.get('total_seats')
-       status = data.get('status')
-
-       if not name or not screen_type or not status or total_seats is None:
-           return None, "name, screen_type, status, and total_seat are required"
-
-       if not isinstance(total_seats, int) or total_seats <= 0:
-           return None, "total_seat must be a postive integer"
 
        screen = Screens.query.get(screen_id)
 
@@ -203,14 +187,22 @@ def edit_screens(data, admin_id, screen_id):
        if theater.user_id != admin_id:
            return None, "Forbidden"
 
-       screen.name=name
-       screen.screen_type=screen_type
-       screen.total_seats=total_seats
-       screen.status=status
+       schema = ScreenUpdateSchema()
 
+       try:
+           validated_data  = schema.load(data)
+       except ValidationError as e:
+           return {
+               "error": "Validation failed",
+               "messages": e.messages
+            }
+
+       for key, value in validated_data.items():
+           setattr(screen, key, value)
+       
        db.session.commit()
 
-       return screen.to_dict(), None
+       return serialize(screen, ScreenSchema), None
 
 def delete_screen(admin_id, screen_id):
 
@@ -227,43 +219,42 @@ def delete_screen(admin_id, screen_id):
     db.session.delete(screen)
     db.session.commit()
 
-    return screen.to_dict(), None
+    return serialize(screen, ScreenSchema), None
 
 def add_seats(data, admin_id, screen_id):
-    
-    if not data:
-        return None, "Invalid input missing json object"
 
-    row = data.get('row')
-    seat_number = data.get('seat_number')
-    seat_type = data.get('seat_type')
-    status = data.get('status')
+    schema = SeatCreateSchema()
 
-    if not isinstance(seat_number, int) or seat_number <=0:
-        return None, "Seat number must be postive integer"
+    try:
+        validated_data  = schema.load(data)
+    except ValidationError as e:
+        return {
+            "error": "Validation failed",
+            "messages": e.messages
+        }
 
     screens = Screens.query.get(screen_id)
 
     if not screens:
         return None, "Screens not found"
 
-    existing_seats = Seats.query.filter_by(row=row, seat_number=seat_number).first()
+    existing_seats = Seats.query.filter_by(row=validated_data['row'], seat_number=validated_data['seat_number']).first()
 
     if existing_seats:
         return None, "Seats already exists"
 
     new_seat = Seats(
         screen_id=screens.id,
-        row=row,
-        seat_number=seat_number,
-        seat_type=seat_type,
-        status=status
+        row=validated_data['row'],
+        seat_number=validated_data['seat_number'],
+        seat_type=validated_data['seat_type'],
+        status=validated_data['status']
     )
 
     db.session.add(new_seat)
     db.session.commit()
 
-    return new_seat.to_dict(), None
+    return serialize(new_seat, SeatSchema), None
 
 def all_seats(page, limit):
      
@@ -272,7 +263,7 @@ def all_seats(page, limit):
     records = Seats.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "seats": [seat.to_dict() for seat in records],
+        "seats": serialize(records, SeatSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -289,21 +280,10 @@ def seat_in_screens(screen_id):
     return {
         "screen_id": screens.id,
         "screen_name": screens.name,
-        "seats": [seat.to_dict() for seat in seats]
+        "seats": serialize(seats, SeatSchema, many=True)
     }, None
 
 def edit_seats(data, admin_id, seat_id):
-     
-    if not data:
-        return None, "Invalid input missing json object"
-
-    row = data.get('row')
-    seat_number = data.get('seat_number')
-    seat_type = data.get('seat_type')
-    status = data.get('status')
-
-    if not isinstance(seat_number, int) or seat_number <=0:
-        return None, "Seat number must be postive integer"
 
     seats = Seats.query.get(seat_id)
 
@@ -323,14 +303,22 @@ def edit_seats(data, admin_id, seat_id):
     if theaters.user_id != admin_id:
         return None, "Forbidden"
 
-    seats.row=row
-    seats.seat_number=seat_number
-    seats.seat_type=seat_type
-    seats.status=status
+    schema = SeatUpdateSchema()
+
+    try:
+        validated_data  = schema.load(data)
+    except ValidationError as e:
+        return {
+            "error": "Validation failed",
+            "messages": e.messages
+        }
+
+    for key, value in validated_data.items():
+        setattr(seats, key, value)
 
     db.session.commit()
 
-    return seats.to_dict(), None
+    return serialize(seats, SeatSchema), None
 
 def remove_seat(admin_id, seat_id):
 
@@ -355,4 +343,4 @@ def remove_seat(admin_id, seat_id):
     db.session.delete(seats)
     db.session.commit()
 
-    return seats.to_dict(), None
+    return serialize(seats, SeatSchema), None
