@@ -3,6 +3,7 @@ from flask import jsonify, request
 from app.extension import db
 from app.models.movies import Movies, Genres, MovieGenres, Actors, MovieActors
 from app.services.tmdb_service import fetch_movie_data, search_tmdb_movies
+from app.schemas.movie_schema import MovieSchema, GenreSchema, ActorSchema, serialize
 
 
 def search_external_movies(query):
@@ -20,7 +21,7 @@ def get_all_movies(page, limit):
     records = Movies.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "movies": [mv.to_dict() for mv in records],
+        "movies": serialize(records, MovieSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -33,7 +34,7 @@ def get_movies_by_id(movie_id):
     if not movie:
         return None, jsonify({"error": "Movie not found"}), 404
 
-    return movie.to_dict()
+    return serialize(movie, MovieSchema)
 
 def search_movies(title, page, limit):
 
@@ -47,7 +48,7 @@ def search_movies(title, page, limit):
     records = query.offset(offset).limit(limit).all()
 
     return {
-        "movies": [mv.to_dict() for mv in records],
+        "movies": serialize(records, MovieSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -75,7 +76,7 @@ def get_movies_by_genre(genre_name, page, limit):
     records = query.offset(offset).limit(limit).all()
 
     return {
-        "movies": [mv.to_dict() for mv in records],
+        "movies": serialize(records, MovieSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -103,7 +104,7 @@ def get_movies_by_actor(actor_name, page, limit):
     records = query.offset(offset).limit(limit).all()
 
     return {
-        "movies": [mv.to_dict() for mv in records],
+        "movies": serialize(records, MovieSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -218,7 +219,7 @@ def create_movie(tmdb_id, admin_id):
 
     db.session.commit()
 
-    return new_movie.to_dict(), None
+    return serialize(new_movie, MovieSchema), None
 
 
 def update_movie_status(admin_id, tmdb_id ):
@@ -242,7 +243,7 @@ def update_movie_status(admin_id, tmdb_id ):
 
     db.session.commit()
 
-    return movie.to_dict(), None
+    return serialize(movie, MovieSchema), None
     
 def delete_movies(admin_id, tmdb_id):
 
@@ -257,7 +258,7 @@ def delete_movies(admin_id, tmdb_id):
     db.session.delete(movie)
     db.session.commit()
 
-    return movie.to_dict(), None
+    return serialize(movie, MovieSchema), None
 
 def all_genres(page, limit):
 
@@ -266,7 +267,7 @@ def all_genres(page, limit):
     records = Genres.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "genre": [genre.to_dict() for genre in records],
+        "genre": serialize(records, GenreSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -279,7 +280,7 @@ def genre_by_id(genre_id):
     if not genres:
         return None, "Genre not found"
 
-    return genres.to_dict()
+    return serialize(genres, GenreSchema)
 
 def all_actors(page, limit):
 
@@ -288,7 +289,7 @@ def all_actors(page, limit):
     records = Actors.query.offset(calculate_offset).limit(limit).all()
 
     return {
-        "actor":[actor.to_dict() for actor in records],
+        "actor": serialize(records, ActorSchema, many=True),
         "page": page,
         "limit": limit,
         "total": total
@@ -301,4 +302,4 @@ def actor_by_id(actor_id):
     if not actors:
         return None, "Actor not found"
 
-    return actors.to_dcit()
+    return serialize(actors, ActorSchema)
