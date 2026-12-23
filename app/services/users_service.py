@@ -4,125 +4,54 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 from app.models import Users
 from app.extension import db
+from marshmallow import ValidationError
+from app.schemas.user_schema import UserCreateSchema, UserLoginSchema, UserSchema, serialize
 
-EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]+$")
-USERNAME_REGEX = re.compile(r"^[a-zA-Z0-9_.-]{3,20}$")
-FULL_NAME_REGEX = re.compile(r"^[a-zA-Z\s'.-]{2,50}$")
-
-auth_bp = Blueprint('auth', __name__)
-
-def validate_auth(data, is_signup=True):
-
-    if not isinstance(data, dict) or not data:
-        return None, {
-            "error": "Invalid input data. Expected a non-empty JSON object."
-        }
-
-    email = data.get('email')
-    password = data.get('password')
-
-    if not isinstance(email, str) or not isinstance(password, str):
-        return None, {
-            "error": "Invalid email or password. Expected string values."
-        }
-    
-    email = email.strip().lower()
-
-    if not EMAIL_REGEX.match(email):
-        return None, {
-            "error": "Invalid email format."
-        }
-
-    if not password or not password.strip():
-        return None, {
-            "error": "Please provide a non-empty value for the password."
-        }
-
-    cleaned_data = {
-        "email": email,
-        "password": password
-    }
-
-    if is_signup:
-        
-        full_name = data.get('full_name')
-
-        if not isinstance(full_name, str):
-            return None, {
-                "error": "Invalid full name. Expected a string value."
-            }
-
-        full_name = " ".join(full_name.split())
-
-        if not FULL_NAME_REGEX.match(full_name):
-            return None, {
-                "error": "Invalid  full name. Must be 2-50 character and contain only letters, spaces, hyphens, periods, or apostrophes."
-            }
-
-        username = data.get('username')
-
-        if not isinstance(username, str):
-            return None, {
-                "error": "Invalid username. Expected a string value."
-            }
-
-        username = username.strip()
-        if not USERNAME_REGEX.match(username):
-            return None, {
-                "error": "Invalid username format. Username must be 3-20 characters long and can contain letters, numbers, underscores, hyphens, and periods."
-            }
-
-        if len(password) < 8:
-            return None, {
-                "error": "Password must be at least 8 characters long."
-            }
-
-        if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password) or not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
-            return None, {
-                "error": "Password must contain at least one letter and one number and special character."
-            }
-
-        cleaned_data["full_name"] = full_name
-        cleaned_data["username"] = username
-
-    return cleaned_data, None
 
 def register_user(data):
 
-    cleaned, error = validate_auth(data, is_signup=True)
+    schema = UserCreateSchema()
 
-    if error:
-        return error, 400
+    try:
+        validate_data = schema.load(data)
+    except ValidationError as err:
+        return {"error": "Validation failed", "messages": err.messages}, 400
 
     exising_user = Users.query.filter_by(
-        (Users.username == cleaned['username'], Users.email == cleaned['email'])
+        (Users.username == validate_data['username'], Users.email == validate_data['email'])
     ).first()
 
     if exising_user:
         return {"error": "User with this email or username already exists"}, 409
 
     new_user = Users(
-        full_name=cleaned['full_name'],
-        username=cleaned['username'],
-        email=cleaned['email'],
-        password_hash=generate_password_hash(cleaned['password'])
+        full_name=validate_data['full_name'],
+        username=validate_data['username'],
+        email=validate_data['email'],
+        password_hash=generate_password_hash(validate_data['password']),
+        role=validate_data['role']
     )
 
     db.session.add(new_user)
     db.session.commit()
 
-    return {"msg", "User created successfully"}, 201
+    return {
+        "msg": "User created successfully",
+        "user": serialize(new_user, UserSchema)
+    }, 201
 
 def authenticate_user(data):
 
-    cleaned, error = validate_auth(data, is_signup=False)
+    schema = UserLoginSchema()
 
-    if error:
-        return error, 400
+    try:
+        validate_data = schema.load(data)
+    except ValidationError as err:
+        return {"error": "Validation failed", "messages": err.messages}, 400
 
-    user = Users.query.filter_by(email=cleaned['email']).first()
+    user = Users.query.filter_by(email=validate_data['email']).first()
 
-    if not user or not check_password_hash(user.password_hash, cleaned['password']):
+    if not user or not check_password_hash(user.password_hash, validate_data['password']):
         return {"error": "Invalid email or password"}, 401
 
     token = create_access_token(identity=str(user.id))
