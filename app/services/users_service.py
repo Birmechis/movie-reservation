@@ -5,12 +5,12 @@ from flask_jwt_extended import create_access_token, create_refresh_token, get_jw
 from app.models import Users
 from app.extension import db
 from marshmallow import ValidationError
-from app.schemas.user_schema import UserCreateSchema, UserLoginSchema, UserSchema, serialize
+from app.schemas.user_schema import UserSchema, serialize
 
 
 def register_user(data):
 
-    schema = UserCreateSchema()
+    schema = UserSchema()
 
     try:
         validate_data = schema.load(data)
@@ -42,7 +42,7 @@ def register_user(data):
 
 def authenticate_user(data):
 
-    schema = UserLoginSchema()
+    schema = UserSchema(only=("email", "password"))
 
     try:
         validate_data = schema.load(data)
