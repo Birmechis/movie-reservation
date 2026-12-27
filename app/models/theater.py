@@ -61,6 +61,12 @@ class Screens(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
+    schedules = db.relationship(
+        "MovieSchedules",
+        back_populates='screen',
+        cascade='all, delete-orphan'
+    )
+
     def to_dict(self):
         return {
             "id": self.id,
