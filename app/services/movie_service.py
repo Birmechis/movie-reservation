@@ -3,7 +3,7 @@ from flask import jsonify, request
 from app.extension import db
 from app.models.movies import Movies, Genres, MovieGenres, Actors, MovieActors
 from app.services.tmdb_service import fetch_movie_data, search_tmdb_movies
-from app.schemas.movie_schema import MovieSchema, MovieUpdateSchema, GenreSchema, ActorSchema, serialize
+from app.schemas.movie_schema import MovieSchema, GenreSchema, ActorSchema, serialize
 from marshmallow import ValidationError
 
 
@@ -235,10 +235,10 @@ def update_movie_status(admin_id, tmdb_id ):
     if movie.user_id != admin_id:
         return None, "Forbidden"
 
-    schema = MovieUpdateSchema()
+    schema = MovieSchema()
 
     try:
-        validated_data = schema.load(data)
+        validated_data = schema.load(data, partial=True)
     except ValidationError as err:
         return None, {
             "error": "Validation failed", 
