@@ -1,18 +1,7 @@
 from app.extension import db
 from marshmallow import ValidationError
 from app.models.theater import Theaters, Screens, Seats
-from app.schemas.theater_schema import(
-    TheaterSchema,
-    TheaterCreateSchema,
-    TheaterUpdateSchema,
-    ScreenSchema,
-    ScreenCreateSchema,
-    ScreenUpdateSchema,
-    SeatSchema,
-    SeatCreateSchema,
-    SeatUpdateSchema,
-    serialize
-)
+from app.schemas.theater_schema import TheaterSchema, ScreenSchema, SeatSchema, serialize
 
 def all_theater(page, limit):
 
@@ -40,7 +29,7 @@ def theater_by_id(theater_id):
 
 def theater_creation(data, admin_id):
 
-    schema = TheaterCreateSchema()
+    schema = TheaterSchema()
 
     try:
         validated_data  = schema.load(data)
@@ -80,10 +69,10 @@ def theater_edit(data, theater_id, admin_id):
     if theater.user_id != admin_id:
         return None, "Forbidden"
 
-    schema = TheaterUpdateSchema()
+    schema = TheaterSchema()
 
     try:
-        validated_data  = schema.load(data)
+        validated_data  = schema.load(data, partial=True)
     except ValidationError as e:
         return {
             "error": "Validation failed",
@@ -142,7 +131,7 @@ def all_screens(page, limit):
 
 def add_screens(data, admin_id, theater_id):
 
-    schema = ScreenCreateSchema()
+    schema = ScreenSchema()
 
     try:
         validated_data  = schema.load(data)
@@ -187,10 +176,10 @@ def edit_screens(data, admin_id, screen_id):
        if theater.user_id != admin_id:
            return None, "Forbidden"
 
-       schema = ScreenUpdateSchema()
+       schema = ScreenSchema()
 
        try:
-           validated_data  = schema.load(data)
+           validated_data  = schema.load(data, partial=True)
        except ValidationError as e:
            return {
                "error": "Validation failed",
@@ -223,7 +212,7 @@ def delete_screen(admin_id, screen_id):
 
 def add_seats(data, admin_id, screen_id):
 
-    schema = SeatCreateSchema()
+    schema = SeatSchema()
 
     try:
         validated_data  = schema.load(data)
@@ -303,10 +292,10 @@ def edit_seats(data, admin_id, seat_id):
     if theaters.user_id != admin_id:
         return None, "Forbidden"
 
-    schema = SeatUpdateSchema()
+    schema = SeatSchema()
 
     try:
-        validated_data  = schema.load(data)
+        validated_data  = schema.load(data, partial=True)
     except ValidationError as e:
         return {
             "error": "Validation failed",
