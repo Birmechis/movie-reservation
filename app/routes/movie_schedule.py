@@ -1,6 +1,6 @@
 from functools import wraps
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, jwt_required
 from app.models import Users
 from app.services.movie_schedule_service import (
     add_movie_schedule,
@@ -59,6 +59,7 @@ def create_schedule():
 
 
 @movie_schedule_bp.route("/schedules", methods=["GET"])
+@jwt_required()
 def get_all_schedules():
     page = request.args.get("page", 1, type=int)
     limit = request.args.get("limit", 10, type=int)
@@ -75,6 +76,7 @@ def get_all_schedules():
 
 
 @movie_schedule_bp.route("/schedules/<int:schedule_id>", methods=["GET"])
+@jwt_required()
 def get_schedule(schedule_id):
     result, error = get_schedules_by_id(schedule_id)
 
@@ -160,6 +162,7 @@ def create_showtime():
 
 
 @movie_schedule_bp.route("/showtimes", methods=["GET"])
+@jwt_required()
 def get_all_showtimes():
     page = request.args.get("page", 1, type=int)
     limit = request.args.get("limit", 10, type=int)
@@ -176,6 +179,7 @@ def get_all_showtimes():
 
 
 @movie_schedule_bp.route("/showtimes/<int:show_id>", methods=["GET"])
+@jwt_required()
 def get_showtime(show_id):
     result, error = get_showtime_by_id(show_id)
 
@@ -234,6 +238,7 @@ def delete_showtime(show_id):
 
 
 @movie_schedule_bp.route("/movies/<int:movie_id>/showtimes", methods=["GET"])
+@jwt_required()
 def get_showtimes_by_movie(movie_id):
     result, error = showtime_for_movie(movie_id)
 
@@ -246,6 +251,7 @@ def get_showtimes_by_movie(movie_id):
 
 
 @movie_schedule_bp.route("/screens/<int:screen_id>/showtimes", methods=["GET"])
+@jwt_required()
 def get_showtimes_by_screen(screen_id):
     result, error = showtime_for_screen(screen_id)
 

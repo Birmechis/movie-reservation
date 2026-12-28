@@ -209,6 +209,7 @@ def create_seat(screen_id):
     }), 201
 
 @theater_bp.route("/seats", methods=["GET"])
+@jwt_required()
 def get_all_seats():
     page = max(1, request.args.get("page", default=1, type=int))
     limit = max(1, min(request.args.get("limit", default=10, type=int), 50))
@@ -217,6 +218,7 @@ def get_all_seats():
     return jsonify(result), 200
 
 @theater_bp.route("/screens/<int:screen_id>/seats", methods=["GET"])
+@jwt_required()
 def get_seats_by_screen(screen_id):
     result, error = seat_in_screens(screen_id)
     if error:
