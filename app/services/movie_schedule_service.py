@@ -1,8 +1,8 @@
 from flask import request
 from app.extension import db
 from marshmallow import ValidationError
-from app.models import MovieSchedules, Showtimes, Movies, Screens
-from app.schemas.movie_schedules_schema import MovieScheduleSchema, ShowTimesSchema, serialize
+from app.models import MovieSchedules, Showtimes, Movies, Screens, Seats, ShowtimeSeats
+from app.schemas.movie_schedules_schema import MovieScheduleSchema, ShowTimesSchema, ShowtimeSeatsSchema, serialize
 
 def add_movie_schedule(data, admin_id):
 
@@ -201,6 +201,25 @@ def add_showtimes(data, admin_id):
 
     try:
         db.session.add(new_show)
+        db.session.flush()
+
+        active_seats = Seats.query.filter_by(
+            screen_id=screen.id,
+            status='ACTIVE'
+        ).all()
+
+        showtime_seats = [
+            ShowtimeSeats(
+                showtime_id=new_show.id,
+                seat_id=seat.id,
+                status="AVAILABLE"
+            )
+            for seat in active_seats
+        ]
+
+        if showtime_seats:
+            db.session.add_all(showtime_seats)
+
         db.session.commit()
 
         return serialize(new_show, ShowTimesSchema, many=False), None
@@ -338,4 +357,4 @@ def showtime_for_screen(screen_id):
 
     showtimes = Showtimes.query.filter_by(screen_id=screen_id).all()
 
-    return serialize(showtimes, ShowTimesSchema, many=True), None
+    return serialize(showtimes, ShowTimesSchema, many=True), None    
