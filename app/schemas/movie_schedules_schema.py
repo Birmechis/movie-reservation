@@ -73,3 +73,14 @@ class ShowTimesSchema(Schema):
                     field_name="end_time"
                 )
 
+
+class ShowtimeSeatsSchema(Schema):
+
+    id = fields.Int(dump_only=True)
+    showtime_id = fields.Int(required=True)
+    seat_id = fields.Int(required=True)
+    status = fields.Str(
+        validate=validate.OneOf(['AVAILABLE', 'LOCKED', 'BOOKED']),
+        load_default='AVAILABLE'
+    )
+
