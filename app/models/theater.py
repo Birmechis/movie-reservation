@@ -25,11 +25,6 @@ class Theaters(db.Model):
         cascade="all, delete-orphan"
     )
 
-    seats = db.relationship(
-        "Seats",
-        back_populates='screens',   
-    )
-
     def to_dict(self):
         return {
             "id": self.id,
@@ -66,6 +61,12 @@ class Screens(db.Model):
         back_populates='screen',
         cascade='all, delete-orphan'
     )
+    
+    seats = db.relationship(
+        "Seats",
+        back_populates='screen',   
+    )
+
 
     def to_dict(self):
         return {
