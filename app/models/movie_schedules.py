@@ -23,7 +23,7 @@ class MovieSchedules(db.Model):
     start_date = db.Column(db.Date, nullable=False)
     end_date = db.Column(db.Date, nullable=True)
 
-    days_of_week = db.Column(db.JSON, nullable=False)
+    day_of_week = db.Column(db.JSON, nullable=False)
 
     status = db.Column(
         db.String(30),

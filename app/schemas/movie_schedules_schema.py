@@ -45,6 +45,7 @@ class MovieScheduleSchema(Schema):
 class ShowTimesSchema(Schema):
 
     id=fields.Int(dump_only=True)
+    schedule_id=fields.Int(allow_none=True, load_default=None)
     movie_id=fields.Int(required=True)
     screen_id=fields.Int(required=True)
     show_date=fields.Date(required=True)
