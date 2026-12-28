@@ -235,15 +235,23 @@ def update_movie_status(admin_id, tmdb_id ):
     if movie.user_id != admin_id:
         return None, "Forbidden"
 
-    schema = MovieSchema()
+    schema = MovieSchema(only=("status",))
 
     try:
-        validated_data = schema.load(data, partial=True)
+        validated_data = schema.load(data)
     except ValidationError as err:
         return None, {
-            "error": "Validation failed", 
+            "error": "Validation failed",
             "messages": err.messages
         }
+
+    if "status" not in validated_data:
+        return None, {
+            "error": "Validation failed",
+            "messages": {"status": ["Missing data for required field."]}
+        }
+
+    movie.status = validated_data["status"]
 
     db.session.commit()
 
