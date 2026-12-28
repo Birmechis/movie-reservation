@@ -1,5 +1,5 @@
 
-from app import db
+from app.extension import db
 from datetime import datetime, timezone
 
 
@@ -65,9 +65,7 @@ class MovieSchedules(db.Model):
             "screen_id": self.screen_id,
             "start_date": self.start_date.isoformat(),
             "end_date": self.end_date.isoformat() if self.end_date else None,
-            "start_time": self.start_time.isoformat(),
-            "end_time": self.end_time.isoformat(),
-            "days_of_week": self.days_of_week,
+            "day_of_week": self.day_of_week,
             "status": self.status,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None
