@@ -127,6 +127,12 @@ class Showtimes(db.Model):
         back_populates="showtimes"
     )
 
+    showtime_seats = db.relationship(
+        "ShowtimeSeats",
+        back_populates="showtime",
+        cascade="all, delete-orphan"
+    )
+
     movie = db.relationship("Movies")
     screen = db.relationship("Screens")
 
@@ -144,3 +150,19 @@ class Showtimes(db.Model):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None
         }
+
+class ShowtimeSeats(db.Model):
+
+    __tablename__ = "showtime_seats"
+
+    id = db.Column(db.Integer, primary_key=True)
+    showtime_id = db.Column(db.Integer, db.ForeignKey("showtimes.id", ondelete="CASCADE"), nullable=False)
+    seat_id = db.Column(db.Integer, db.ForeignKey("seats.id", ondelete="CASCADE"), nullable=False)
+    status = db.Column(db.String(30), nullable=False, default="AVAILABLE") 
+
+    __table_args__ = (
+        db.UniqueConstraint("showtime_id", "seat_id", name="uq_showtime_seat"),
+    )
+
+    showtime = db.relationship("Showtimes", back_populates="showtime_seats")
+    seat = db.relationship("Seats", back_populates="showtime_seats")    
