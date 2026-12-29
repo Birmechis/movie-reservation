@@ -114,6 +114,11 @@ class Seats(db.Model):
         cascade="all, delete-orphan"
     )
 
+    tickets = db.relationship(
+        "Tickets",
+        back_populates="seat"
+    )
+
     def to_dict(self):
         return {
             "id": self.id,
