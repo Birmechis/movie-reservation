@@ -80,7 +80,7 @@ class ShowtimeSeatsSchema(Schema):
     showtime_id = fields.Int(required=True)
     seat_id = fields.Int(required=True)
     status = fields.Str(
-        validate=validate.OneOf(['AVAILABLE', 'LOCKED', 'BOOKED']),
+        validate=validate.OneOf(['AVAILABLE', 'HELD', 'BOOKED']),
         load_default='AVAILABLE'
     )
 
