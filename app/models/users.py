@@ -17,6 +17,10 @@ class Users(db.Model):
         "Movies",
         back_populates="creator"
     )
+    reservations = db.relationship(
+        "Reservations",
+        back_populates="user"
+    )
 
 
     def __repr__(self):
