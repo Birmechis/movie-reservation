@@ -133,6 +133,11 @@ class Showtimes(db.Model):
         cascade="all, delete-orphan"
     )
 
+    reservations = db.relationship(
+        "Reservations",
+        back_populates="showtime"
+    )
+
     movie = db.relationship("Movies")
     screen = db.relationship("Screens")
 
