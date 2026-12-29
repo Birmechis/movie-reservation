@@ -2,6 +2,7 @@ from .movie_schedules_schema import MovieScheduleSchema, ShowTimesSchema, Showti
 from .movie_schema import GenreSchema, ActorSchema, MovieSchema, serialize
 from .theater_schema import TheaterSchema, ScreenSchema, SeatSchema
 from .user_schema import UserSchema
+from .reservation_schema import ReservationSchema, TicketSchema
 
 __all__ = [
     "serialize",
@@ -15,4 +16,6 @@ __all__ = [
     "ScreenSchema",
     "SeatSchema",
     "UserSchema",
+    "ReservationSchema",
+    "TicketSchema",
 ]
