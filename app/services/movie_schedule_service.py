@@ -358,3 +358,21 @@ def showtime_for_screen(screen_id):
     showtimes = Showtimes.query.filter_by(screen_id=screen_id).all()
 
     return serialize(showtimes, ShowTimesSchema, many=True), None    
+
+def get_seats_of_showtime(showtime_id):
+
+    seats = ShowtimeSeats.query.filter_by(showtime_id=showtime_id).all()
+
+    if not seats:
+        return None, {"error": "Seat not found for this showtime"}
+
+    return serialize(seats, ShowtimeSeatsSchema, many=True)
+
+def get_avaiable_seat(showtime_id):
+
+    seats = ShowtimeSeats.query.filter_by(showtime_id=showtime_id, status="AVAILABLE").all()
+
+    if not seats:
+        return None, {"error": "No avaiable seats found"}
+
+    return serialize(seats, ShowtimeSeatsSchema, many=True)
