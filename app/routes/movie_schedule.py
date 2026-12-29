@@ -15,6 +15,8 @@ from app.services.movie_schedule_service import (
     remove_showtime,
     showtime_for_movie,
     showtime_for_screen,
+    get_seats_of_showtime,
+    get_avaiable_seat,
 )
 
 movie_schedule_bp = Blueprint("movie_schedule_bp", __name__)
@@ -257,6 +259,30 @@ def get_showtimes_by_screen(screen_id):
 
     if error:
         if error.get("error") == "Screen not found":
+            return jsonify(error), 404
+        return jsonify(error), 500
+
+    return jsonify(result), 200
+
+@movie_schedule_bp.route('/showtime/<int:showtime_id>/seats')
+@jwt_required()
+def get_showtime_seat(showtime_id):
+    result, error = get_seats_of_showtime(showtime_id)
+
+    if error:
+        if error.get("error") == "Seat not found":
+            return jsonify(error), 404
+        return jsonify(error), 500
+
+    return jsonify(result), 200
+
+@movie_schedule_bp.route('/showtime/<int:showtime_id>/seats/available')
+@jwt_required()
+def get_available_showtime_seats(showtime_id):
+    result, error = get_avaiable_seat(showtime_id)
+
+    if error:
+        if error.get("error") == "No avaiable seats found":
             return jsonify(error), 404
         return jsonify(error), 500
 
