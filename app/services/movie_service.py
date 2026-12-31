@@ -26,7 +26,7 @@ def get_all_movies(page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def get_movies_by_id(movie_id):
 
@@ -53,7 +53,7 @@ def search_movies(title, page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def get_movies_by_genre(genre_name, page, limit):
         
@@ -81,7 +81,7 @@ def get_movies_by_genre(genre_name, page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def get_movies_by_actor(actor_name, page, limit):
 
@@ -93,7 +93,7 @@ def get_movies_by_actor(actor_name, page, limit):
         if actor:
             query = query.join(MovieActors).filter(MovieActors.actor_id==actor.id)
         else:
-            return {
+            return None, {
                 "movies": [],
                 "page": page,
                 "limit": limit,
@@ -109,7 +109,7 @@ def get_movies_by_actor(actor_name, page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def create_movie(tmdb_id, admin_id):
 
@@ -283,7 +283,7 @@ def all_genres(page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def genre_by_id(genre_id):
     
@@ -292,7 +292,7 @@ def genre_by_id(genre_id):
     if not genres:
         return None, "Genre not found"
 
-    return serialize(genres, GenreSchema)
+    return serialize(genres, GenreSchema), None
 
 def all_actors(page, limit):
 
@@ -305,7 +305,7 @@ def all_actors(page, limit):
         "page": page,
         "limit": limit,
         "total": total
-    }
+    }, None
 
 def actor_by_id(actor_id):
 
@@ -314,4 +314,4 @@ def actor_by_id(actor_id):
     if not actors:
         return None, "Actor not found"
 
-    return serialize(actors, ActorSchema)
+    return serialize(actors, ActorSchema), None
