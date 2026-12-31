@@ -61,6 +61,7 @@ class Tickets(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     reservation_id = db.Column(db.Integer, db.ForeignKey("reservations.id"), nullable=False)
     seat_id = db.Column(db.Integer, db.ForeignKey("seats.id"), nullable=False)
+    showtime_id = db.Column(db.Integer, db.ForeignKey("showtimes.id"), nullable=False)
     ticket_code = db.Column(db.String(100), unique=True, nullable=False)
     price = db.Column(db.Numeric(10, 2), nullable=False)
     status = db.Column(db.String(30), nullable=False, default="ACTIVE")
@@ -84,6 +85,10 @@ class Tickets(db.Model):
 
     reservation = db.relationship("Reservations", back_populates="tickets")
     seat = db.relationship("Seats", back_populates="tickets")
+
+    __table_args__ = (
+        db.UniqueConstriant("seat_id","showtime_id", name="uq_ticket_showtime_seat")
+    )
 
     def to_dict(self):
         return {
