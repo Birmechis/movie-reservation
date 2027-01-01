@@ -4,6 +4,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, verify_jwt_in_request
 from app.services.reservation_service import (
     add_reservation,
+    cancel_reservation,
     get_reservations,
     get_reservation_by_id,
     edit_reservation,
@@ -116,7 +117,7 @@ def update_reservation(reservation_id):
 
 @reservation_bp.route('/reservations/<int:reservation_id>/cancel', methods=['POST'])
 @jwt_required()
-def cancel_reservation(reservation_id):
+def cancel_reservations(reservation_id):
 
     user_id = int(get_jwt_identity())
 
