@@ -36,6 +36,11 @@ class Reservations(db.Model):
         back_populates="reservation",
         cascade="all, delete-orphan"
     )
+    payments = db.relationship(
+        "Payments",
+        back_populates="reservation",
+        cascade="all, delete-orphan"
+    )
 
     def to_dict(self):
         return {
@@ -87,7 +92,7 @@ class Tickets(db.Model):
     seat = db.relationship("Seats", back_populates="tickets")
 
     __table_args__ = (
-        db.UniqueConstriant("seat_id","showtime_id", name="uq_ticket_showtime_seat")
+        db.UniqueConstraint("seat_id","showtime_id", name="uq_ticket_showtime_seat"),
     )
 
     def to_dict(self):
