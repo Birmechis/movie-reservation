@@ -7,8 +7,8 @@ from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extension import db
-from app.models import Reservations, ShowtimeSeats, Showtimes, Seats
-from app.schemas import ReservationSchema, serialize
+from app.models import Reservations, ShowtimeSeats, Showtimes, Tickets
+from app.schemas import ReservationSchema, TicketSchema, serialize
 
 
 SEAT_PRICE_MULTIPLIERS = {
@@ -169,3 +169,102 @@ def edit_reservation(reservation_id, user_id, showtime_id, seat_ids):
     except SQLAlchemyError:
         db.session.rollback()
         return None, {"error": "Failed to update reservation"}
+
+def cancel_reservation(reservation_id, user_id):
+
+    reservation = Reservations.query.get(reservation_id)
+
+    if not reservation:
+        return None, {"error": "Reservation not found"}
+
+    if reservation.user_id != user_id:
+        return None, {"error": "Forbidden"}
+
+    if reservation.status != "PENDING":
+        return None, {"error": "Only pending reservations can be cancelled"}
+
+    try:
+        reservation_seats = ShowtimeSeats.query.filter_by(
+            showtime_id=reservation.showtime_id,
+            reservation_id=reservation.id
+        ).all()
+
+        for seat in reservation_seats:
+            seat.status = "AVAILABLE"
+            seat.reservation_id = None
+
+        reservation.status = "CANCELLED"
+
+        db.session.commit()
+
+        return serialize(reservation, ReservationSchema), None
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return None, {"error": "Failed to cancel reservation"}
+
+def get_ticket_details(ticket_id):
+
+    ticket = Tickets.query.get(ticket_id)
+
+    if not ticket:
+        return None, {"error": "Ticket not found"}
+
+    return serialize(ticket, TicketSchema), None
+
+def get_tickets_for_reservation(reservation_id):
+
+    tickets = Tickets.query.filter_by(reservation_id=reservation_id).all()
+
+    if not tickets:
+        return None, {"error": "No tickets found for this reservation"}
+
+    return serialize(tickets, TicketSchema, many=True), None
+
+def validate_ticket(ticket_id, admin_id):
+
+    ticket = Tickets.query.get(ticket_id)
+
+    if not ticket:
+        return None, {"error": "Ticket not found"}
+
+    if ticket.status != "ACTIVE":
+        return None, {"error": "Ticket is not active and cannot be validated"}
+
+    reservation = Reservations.query.get(ticket.reservation_id)
+
+    if not reservation:
+        return None, {"error": "Associated reservation not found"}
+
+    if reservation.status != "CONFIRMED":
+        return None, {"error": "Associated reservation is not confirmed"}
+
+    showtime = Showtimes.query.get(reservation.showtime_id)
+
+    if not showtime:
+        return None, {"error": "Associated showtime not found"}
+
+    try:
+        result = db.execute(
+            update(Tickets)
+            .where(
+                Tickets.id == ticket_id,
+                Tickets.status == "ACTIVE"
+            )
+            .values(
+                status="USED",
+                used_at=datetime.now(timezone.utc)
+            )
+        )
+
+        if result.rowcount == 0:
+            db.session.rollback()
+            return None, {"error": "Ticket has already been validated"}
+
+        db.session.commit()
+        db.session.refresh(ticket)
+
+        return serialize(ticket, TicketSchema), None
+    except SQLAlchemyError:
+        db.session.rollback()
+        return None, {"error": "Failed to validate ticket"}
