@@ -19,17 +19,33 @@ class PaymentSchema(Schema):
     )
 
     currency = fields.Str(
-        validate=validate.Length(min=3, max=10),
-        load_default='USD'
+        validate=validate.OneOf(['USD', 'ETB']),
+        load_default='ETB'
     )
 
     payment_method = fields.Str(
-        required=True,
-        validate=validate.OneOf(['CARD'])
+       required=True,
+       validate=validate.OneOf([ 
+           'CARD',
+           'TELEBIRR',
+           'CBEBIRR',
+           'AWASH',
+           'CBE',
+           'MPESA'
+        ]),
+        load_default='CARD'
     )
 
-    transaction_id = fields.Str(allow_none=True, dump_only=True)
-    payment_intent_id = fields.Str(allow_none=True, dump_only=True)
+    tx_ref = fields.Str(
+        required=True, 
+        dump_only=True, 
+        validate=validate.Length(min=1, max=100)
+    )
+    transaction_id = fields.Str(
+        allow_none=True, 
+        dump_only=True, 
+        validate=validate.Length(max=255)
+    )
 
     status = fields.Str(
         validate=validate.OneOf([
