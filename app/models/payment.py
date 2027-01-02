@@ -6,19 +6,49 @@ class Payments(db.Model):
     __tablename__ = "payments"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    reservation_id = db.Column(db.Integer, db.ForeignKey("reservations.id"), nullable=False)
+
+    reservation_id = db.Column(
+        db.Integer,
+        db.ForeignKey("reservations.id"),
+        nullable=False
+    )
+
     amount = db.Column(db.Numeric(10, 2), nullable=False)
-    currency = db.Column(db.String(10), nullable=False, default="USD")
+
+    currency = db.Column(
+        db.String(10),
+        nullable=False,
+        default="ETB"
+    )
+
     payment_method = db.Column(db.String(50), nullable=False)
-    transaction_id = db.Column(db.String(255), unique=True, nullable=True)
-    payment_intent_id = db.Column(db.String(255), unique=True, nullable=True)
-    status = db.Column(db.String(30), nullable=False, default="PENDING")
+
+    tx_ref = db.Column(
+        db.String(100),
+        unique=True,
+        nullable=False
+    )
+
+    transaction_id = db.Column(
+        db.String(255),
+        unique=True,
+        nullable=True
+    )
+
+    status = db.Column(
+        db.String(30),
+        nullable=False,
+        default="PENDING"
+    )
+
     paid_at = db.Column(db.DateTime, nullable=True)
+
     created_at = db.Column(
         db.DateTime,
         nullable=False,
         default=lambda: datetime.now(timezone.utc)
     )
+
     updated_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -26,7 +56,11 @@ class Payments(db.Model):
         onupdate=lambda: datetime.now(timezone.utc)
     )
 
-    reservation = db.relationship("Reservations", back_populates="payments")
+    reservation = db.relationship(
+        "Reservations",
+        back_populates="payments"
+    )
+
     refunds = db.relationship(
         "Refunds",
         back_populates="payment",
@@ -40,12 +74,12 @@ class Payments(db.Model):
             "amount": float(self.amount),
             "currency": self.currency,
             "payment_method": self.payment_method,
+            "tx_ref": self.tx_ref,
             "transaction_id": self.transaction_id,
-            "payment_intent_id": self.payment_intent_id,
             "status": self.status,
             "paid_at": self.paid_at.isoformat() if self.paid_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None
         }
 
     def __repr__(self):
